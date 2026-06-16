@@ -7,3 +7,5 @@ obj/
 /Release/
 publish/
 temp/
+.reasonix/
+nul;
