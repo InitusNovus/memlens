@@ -153,6 +153,45 @@ dotnet publish src/MemLens/ -c Release -r win-x64 -p:PublishAot=true
 
 ---
 
+## Versioning
+
+Version is managed via `VERSION` file at the repo root. The build reads it and produces
+a full SemVer string at build time.
+
+### VERSION file format
+
+```
+version=0.1.0
+status=prerelease
+```
+
+| Field | Purpose |
+|-------|---------|
+| `version` | SemVer base (`MAJOR.MINOR.PATCH`) — manually edited |
+| `status` | `prerelease` \| `release` \| `postrelease` — manually edited |
+
+### Version string produced
+
+| status | Output (example) |
+|--------|------------------|
+| `prerelease` | `0.1.0-dev.master.260616.1317+8d2999d` |
+| `release` | `0.1.0` |
+| `postrelease` | `0.1.0+master.260616.1317+8d2999d` |
+
+- Suffix: `{branch}.{yyMMdd}.{HHmm}` auto-generated at build time
+- Git commit hash appended by .NET SDK automatically
+- `-` separator = pre-release (not yet 0.1.0)
+- `+` separator = build metadata (post-release, next version undecided)
+
+### Version bump workflow
+
+1. Edit `VERSION`: change `version=` for SemVer bump, `status=` for phase change
+2. Commit: the version change is part of the repo history
+3. Build produces the new version string automatically
+4. Use `memlens --version` to verify
+
+---
+
 ## Open Decisions
 
 Tracked in [SPEC.md](./SPEC.md) "Open decisions":
