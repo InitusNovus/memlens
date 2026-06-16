@@ -1,0 +1,65 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <StripSymbols>true</StripSymbols>
+  </PropertyGroup>
+
+  <!-- Version: read VERSION file at solution root -->
+  <Target Name="ReadVersionFile" BeforeTargets="BeforeBuild;BeforePublish">
+    <PropertyGroup>
+      <_VersionFileText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\VERSION'))</_VersionFileText>
+      <_VersionBase>$([System.Text.RegularExpressions.Regex]::Match(
+        $(_VersionFileText), 'version=(\S+)').Groups[1].Value.Trim())</_VersionBase>
+      <_VersionStatus>$([System.Text.RegularExpressions.Regex]::Match(
+        $(_VersionFileText), 'status=(\S+)').Groups[1].Value.Trim())</_VersionStatus>
+    </PropertyGroup>
+
+    <!-- Git branch name (suppress stderr when no git repo) -->
+    <Exec Command="cmd /c &quot;git rev-parse --abbrev-ref HEAD 2&gt;nul&quot;"
+          ConsoleToMSBuild="true" IgnoreExitCode="true"
+          StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_GitBranch" />
+    </Exec>
+    <PropertyGroup>
+      <_GitBranch Condition="'$(_GitBranch)' == ''">unknown</_GitBranch>
+      <_Timestamp>$([System.DateTime]::Now.ToString("yyMMdd.HHmm"))</_Timestamp>
+    </PropertyGroup>
+
+    <!-- Build version suffix based on status -->
+    <PropertyGroup Condition="'$(_VersionStatus)' == 'prerelease'">
+      <VersionPrefix>$(_VersionBase)</VersionPrefix>
+      <VersionSuffix>dev.$(_GitBranch).$(_Timestamp)</VersionSuffix>
+      <InformationalVersion>$(_VersionBase)-dev.$(_GitBranch).$(_Timestamp)</InformationalVersion>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(_VersionStatus)' == 'release'">
+      <VersionPrefix>$(_VersionBase)</VersionPrefix>
+      <VersionSuffix></VersionSuffix>
+      <InformationalVersion>$(_VersionBase)</InformationalVersion>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(_VersionStatus)' == 'postrelease'">
+      <VersionPrefix>$(_VersionBase)</VersionPrefix>
+      <VersionSuffix></VersionSuffix>
+      <InformationalVersion>$(_VersionBase)+$(_GitBranch).$(_Timestamp)</InformationalVersion>
+    </PropertyGroup>
+
+    <Message Importance="high" Text="  Version: $(InformationalVersion)" />
+  </Target>
+
+  <ItemGroup>
+    <Compile Include="Types.fs" />
+    <Compile Include="Collector.fs" />
+    <Compile Include="CsvWriter.fs" />
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="9.0.0" />
+  </ItemGroup>
+
+</Project>

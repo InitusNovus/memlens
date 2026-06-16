@@ -1,0 +1,5 @@
+timestamp,total_gb,used_gb,available_gb,used_pct,commit_total_gb,commit_limit_gb,commit_pct,pagefile_used_gb,pagefile_total_gb,pagefile_pct,hard_faults_per_sec,top_processes
+2026-06-15 14:43:33,48.00,48.00,0.00,100.0,84.02,86.72,96.9,0.00,0.00,78.8,99134.8,Memory Compression=10707.7|vmmemWSL=3226.7|stm32cubeide=1280.4|node=797.5|explorer=524.2
+2026-06-15 14:43:35,48.00,48.00,0.00,100.0,84.01,86.72,96.9,0.00,0.00,78.8,51.7,Memory Compression=10663.3|vmmemWSL=3239.7|stm32cubeide=1280.4|node=797.5|explorer=524.2
+2026-06-15 14:43:37,48.00,48.00,0.00,100.0,84.06,86.72,96.9,0.00,0.00,78.8,177.9,Memory Compression=10663.8|vmmemWSL=3242.4|stm32cubeide=1280.4|node=797.5|explorer=526.9
+2026-06-15 14:43:39,48.00,48.00,0.00,100.0,84.06,86.72,96.9,0.00,0.00,78.7,472.0,Memory Compression=10664.3|vmmemWSL=3242.8|stm32cubeide=1280.4|node=797.5|explorer=526.7

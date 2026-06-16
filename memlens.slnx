@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MemLens/MemLens.fsproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MemLens.Tests/MemLens.Tests.fsproj" />
+  </Folder>
+</Solution>
