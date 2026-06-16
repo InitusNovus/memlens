@@ -6,7 +6,8 @@ open System
 
 type ProcessInfo =
     { Name: string
-      WorkingSetMb: float }
+      WorkingSetMb: float
+      CommitMb: float }
 
 // ── One sample row (maps to CSV columns) ──
 
@@ -23,6 +24,7 @@ type RamSample =
       PagefileTotalGB: float
       PagefilePct: float
       HardFaultsPerSec: float
+      MemoryCompressionGb: float
       TopProcesses: ProcessInfo list }
 
 // ── CLI configuration ──

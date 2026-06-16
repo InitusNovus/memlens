@@ -91,6 +91,9 @@ let private runLoop (config: Config) : ExitCode =
         use _writer = writer
         use counters = new MemoryCounters()
 
+        // Warm-up: discard first sample to let rate counters settle
+        collectSample counters config.TopCount |> ignore
+
         let mutable shutdownRequested = false
         let mutable hadErrors = false
         let startTime = DateTime.Now
@@ -107,6 +110,16 @@ let private runLoop (config: Config) : ExitCode =
 
         let mutable sampleCount = 0
 
+        // Summary tracking
+        let mutable peakUsedPct = 0.0
+        let mutable peakUsedTs = ""
+        let mutable peakCommitPct = 0.0
+        let mutable peakCommitTs = ""
+        let mutable sumCommitPct = 0.0
+        let mutable maxHardFaults = 0.0
+        let mutable sumHardFaults = 0.0
+        let mutable hardFaultsCount = 0
+
         while not shutdownRequested do
             match config.DurationSec with
             | Some d when (DateTime.Now - startTime).TotalSeconds >= float d ->
@@ -120,6 +133,19 @@ let private runLoop (config: Config) : ExitCode =
                         sampleCount <- sampleCount + 1
                         let ts = sample.Timestamp.ToString("HH:mm:ss")
                         eprintfn $"  [{sampleCount}] {ts}  used: {sample.UsedPct:F1}%%  commit: {sample.CommitPct:F1}%%  avail: {sample.AvailableGB:F2} GB"
+
+                        // Update summary stats
+                        if sample.UsedPct > peakUsedPct then
+                            peakUsedPct <- sample.UsedPct
+                            peakUsedTs <- ts
+                        if sample.CommitPct > peakCommitPct then
+                            peakCommitPct <- sample.CommitPct
+                            peakCommitTs <- ts
+                        sumCommitPct <- sumCommitPct + sample.CommitPct
+                        if sample.HardFaultsPerSec > maxHardFaults then
+                            maxHardFaults <- sample.HardFaultsPerSec
+                        sumHardFaults <- sumHardFaults + sample.HardFaultsPerSec
+                        hardFaultsCount <- hardFaultsCount + 1
                     | Error e ->
                         eprintfn $"Warning: {e.Message}"
                         hadErrors <- true
@@ -132,6 +158,23 @@ let private runLoop (config: Config) : ExitCode =
 
         // Clean shutdown
         closeFile writer
+
+        // Print summary
+        if sampleCount > 0 then
+            let avgCommit = sumCommitPct / float sampleCount
+            let meanHf = if hardFaultsCount > 0 then sumHardFaults / float hardFaultsCount else 0.0
+            let duration = DateTime.Now - startTime
+            eprintfn ""
+            eprintfn "--- memlens summary ---"
+            eprintfn $"  Samples:          {sampleCount}"
+            eprintfn $"  Duration:          {duration.Hours}h{duration.Minutes:D2}m{duration.Seconds:D2}s"
+            eprintfn $"  Peak used:        {peakUsedPct:F1}%% ({peakUsedTs})"
+            eprintfn $"  Avg commit:       {avgCommit:F1}%%"
+            eprintfn $"  Peak commit:      {peakCommitPct:F1}%% ({peakCommitTs})"
+            eprintfn $"  Max hard faults/s: {maxHardFaults:F1}"
+            eprintfn $"  Mean hard faults/s: {meanHf:F1}"
+            eprintfn ""
+
         eprintfn $"Done. {sampleCount} samples written to {config.OutputPath}."
 
         if hadErrors then ExitCode.PartialData else ExitCode.CleanShutdown
@@ -141,7 +184,7 @@ let private runLoop (config: Config) : ExitCode =
 [<EntryPoint>]
 let main argv =
     // Check for help flag early (before "record" check)
-    if argv |> Array.exists (fun a -> a = "-V" || a = "--version") then
+    if argv |> Array.exists (fun a -> a = "-v" || a = "-V" || a = "--version") then
         showVersion()
         0
     elif argv |> Array.exists (fun a -> a = "-h" || a = "--help") then

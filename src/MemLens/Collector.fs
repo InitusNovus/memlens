@@ -62,8 +62,9 @@ let getTopProcesses (count: int) : Result<ProcessInfo list, MemLensError> =
                 try
                     let name = p.ProcessName
                     let wsMb = float p.WorkingSet64 / 1024.0 / 1024.0
+                    let commitMb = float p.PrivateMemorySize64 / 1024.0 / 1024.0
                     p.Dispose()
-                    Some { Name = name; WorkingSetMb = wsMb }
+                    Some { Name = name; WorkingSetMb = wsMb; CommitMb = commitMb }
                 with _ ->
                     try p.Dispose() with _ -> ()
                     None)
@@ -106,10 +107,22 @@ let collectSample (counters: MemoryCounters) (topCount: int) : Result<RamSample,
 
         let hardFaults = counters.HardFaultsPerSec()
 
-        let topProcesses =
-            match getTopProcesses topCount with
+        let allProcs =
+            match getTopProcesses (topCount + 1) with
             | Ok procs -> procs
-            | Error _ -> [] // non-fatal: sample still valid without process list
+            | Error _ -> []
+
+        // Extract Memory Compression as independent metric
+        let memCompressionGb =
+            allProcs
+            |> List.tryFind (fun p -> p.Name = "Memory Compression")
+            |> Option.map (fun p -> p.WorkingSetMb / 1024.0)
+            |> Option.defaultValue 0.0
+
+        let topProcesses =
+            allProcs
+            |> List.filter (fun p -> p.Name <> "Memory Compression")
+            |> List.truncate topCount
 
         Ok
             { Timestamp = DateTimeOffset.Now
@@ -124,6 +137,7 @@ let collectSample (counters: MemoryCounters) (topCount: int) : Result<RamSample,
               PagefileTotalGB = pagefileTotal
               PagefilePct = pagefilePct
               HardFaultsPerSec = hardFaults
+              MemoryCompressionGb = memCompressionGb
               TopProcesses = topProcesses }
 
     with ex ->

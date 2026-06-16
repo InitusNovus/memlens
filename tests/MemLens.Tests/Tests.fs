@@ -32,14 +32,15 @@ let ``formatSample produces valid CSV line`` () =
           PagefileTotalGB = 8.0
           PagefilePct = 50.0
           HardFaultsPerSec = 12.0
+          MemoryCompressionGb = 5.2
           TopProcesses =
-            [ { Name = "chrome"; WorkingSetMb = 2048.0 }
-              { Name = "devenv"; WorkingSetMb = 1024.0 } ] }
+            [ { Name = "chrome"; WorkingSetMb = 2048.0; CommitMb = 3200.0 }
+              { Name = "devenv"; WorkingSetMb = 1024.0; CommitMb = 1500.0 } ] }
 
     let line = formatSample sample
 
     Assert.StartsWith("2025-01-15 14:30:00", line)
-    Assert.Contains("chrome=2048.0|devenv=1024.0", line)
+    Assert.Contains("chrome=2048.0=3200.0|devenv=1024.0=1500.0", line)
     Assert.Contains("32.00", line)
     Assert.Contains("24.50", line)
 
@@ -51,6 +52,7 @@ let ``formatSample handles empty process list`` () =
           CommitTotalGB = 10.0; CommitLimitGB = 20.0; CommitPct = 50.0
           PagefileUsedGB = 0.0; PagefileTotalGB = 4.0; PagefilePct = 0.0
           HardFaultsPerSec = 0.0
+          MemoryCompressionGb = 0.0
           TopProcesses = [] }
 
     let line = formatSample sample

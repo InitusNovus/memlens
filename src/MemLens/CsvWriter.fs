@@ -19,6 +19,7 @@ let private header =
       "pagefile_total_gb"
       "pagefile_pct"
       "hard_faults_per_sec"
+      "memory_compression_gb"
       "top_processes" ]
     |> String.concat ","
 
@@ -26,7 +27,7 @@ let private header =
 
 let private formatProcesses (procs: ProcessInfo list) : string =
     procs
-    |> List.map (fun p -> $"%s{p.Name}=%.1f{p.WorkingSetMb}")
+    |> List.map (fun p -> $"%s{p.Name}=%.1f{p.WorkingSetMb}=%.1f{p.CommitMb}")
     |> String.concat "|"
 
 let formatSample (sample: RamSample) : string =
@@ -36,7 +37,7 @@ let formatSample (sample: RamSample) : string =
     $"%s{ts},%.2f{sample.TotalGB},%.2f{sample.UsedGB},%.2f{sample.AvailableGB},%.1f{sample.UsedPct},\
 %.2f{sample.CommitTotalGB},%.2f{sample.CommitLimitGB},%.1f{sample.CommitPct},\
 %.2f{sample.PagefileUsedGB},%.2f{sample.PagefileTotalGB},%.1f{sample.PagefilePct},\
-%.1f{sample.HardFaultsPerSec},%s{procs}"
+%.1f{sample.HardFaultsPerSec},%.2f{sample.MemoryCompressionGb},%s{procs}"
 
 // ── File-level operations ──
 
