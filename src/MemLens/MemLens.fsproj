@@ -51,6 +51,17 @@
     <Message Importance="high" Text="  Version: $(InformationalVersion)" />
   </Target>
 
+  <!-- After publish: rename exe to include version for easy archiving -->
+  <Target Name="RenameVersionedExe" AfterTargets="Publish">
+    <PropertyGroup>
+      <_VersionLabel>$(InformationalVersion)</_VersionLabel>
+      <_VersionLabel>$(_VersionLabel.Replace('+', '-'))</_VersionLabel>
+    </PropertyGroup>
+    <Copy SourceFiles="$(PublishDir)MemLens.exe"
+          DestinationFiles="$(PublishDir)MemLens-$(_VersionLabel).exe" />
+    <Message Importance="high" Text="  Versioned exe: MemLens-$(_VersionLabel).exe" />
+  </Target>
+
   <ItemGroup>
     <Compile Include="Types.fs" />
     <Compile Include="Collector.fs" />
